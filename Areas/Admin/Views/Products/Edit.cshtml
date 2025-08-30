@@ -1,0 +1,102 @@
+@using OnlineShop.Models.Db
+@model OnlineShop.Models.Db.Product
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>Product</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-area="Admin" asp-controller="Products" asp-action="Edit" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+           @* importent *@
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="ImageName" />
+            @* end *@
+            <div class="form-group">
+                <label asp-for="Title" class="control-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Description" class="control-label"></label>
+                <input asp-for="Description" class="form-control" />
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FullDesc" class="control-label"></label>
+                @* <input asp-for="FullDesc" class="form-control" /> *@
+                     <textarea asp-for="FullDesc" class="form-control" rows="4"></textarea>
+
+                <span asp-validation-for="FullDesc" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Price" class="control-label"></label>
+                <input asp-for="Price" class="form-control" />
+                <span asp-validation-for="Price" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Discount" class="control-label"></label>
+                <input asp-for="Discount" class="form-control" />
+                <span asp-validation-for="Discount" class="text-danger"></span>
+            </div>
+            @* handle image *@
+            <div class="form-group">
+                <label asp-for="ImageName" class="control-label"></label>
+                <input  type="file" name="MainImage" class="form-control" />
+                <img src="/images/products/@Model.ImageName" alt="Main Image"  class="img-thumbnail"/>
+            </div>
+                     
+            <div class="form-group">
+                <label asp-for="ImageName" class="control-label"> Gallery</label>
+                <input asp-for="ImageName" type="file" name="GalleryImages" multiple class="form-control" />
+                @{
+                    var galleries = ViewData["gallery"] as List<ProductGalery>;
+                        <div class="row">
+                           @if(galleries!=null){
+                               @foreach(var item in galleries)
+                               {
+                                   <div class="col-md-4" id="@item.Id">
+                                       <img src="/images/products/@item.ImageName" alt="Gallery Image" class="img-thumbnail" />
+                                       <a class="btn btn-danger" href="/admin/products/DeleteGalleryImage?id=@item.Id">delete</a>
+                                   </div>
+                               }
+                            }
+                        </div>
+                }
+            </div>
+
+            @* handle image *@
+            <div class="form-group">
+                <label asp-for="Quantity" class="control-label"></label>
+                <input asp-for="Quantity" class="form-control" />
+                <span asp-validation-for="Quantity" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Tags" class="control-label"></label>
+                <input asp-for="Tags" class="form-control" />
+                <span asp-validation-for="Tags" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="VideoUrl" class="control-label"></label>
+                <input asp-for="VideoUrl" class="form-control" />
+                <span asp-validation-for="VideoUrl" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-area="Admin" asp-controller="Products" asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
