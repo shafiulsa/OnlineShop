@@ -50,8 +50,7 @@ namespace OnlineShop.Areas.Admin.Controllers
         }
 
         // POST: Admin/Products/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Title,Description,FullDesc,Price,Discount,ImageName,Quantity,Tags,VideoUrl")] Product product, IFormFile? MainImage, List<IFormFile> GalleryImages)
@@ -98,7 +97,9 @@ namespace OnlineShop.Areas.Admin.Controllers
                 }
                 await _context.SaveChangesAsync();
                 //end
-                return RedirectToAction(nameof(Index));
+                // return RedirectToAction(nameof(Index));
+                return RedirectToAction("Index", "Products", new { area = "Admin" });
+
             }
             return View(product);
         }
@@ -269,7 +270,9 @@ namespace OnlineShop.Areas.Admin.Controllers
                         throw;
                     }
                 }
-                return RedirectToAction(nameof(Index));
+                // return RedirectToAction(nameof(Index));
+                return RedirectToAction("Index", "Products", new { area = "Admin" });
+
             }
             return View(product);
         }
@@ -362,46 +365,98 @@ namespace OnlineShop.Areas.Admin.Controllers
         //     return RedirectToAction(nameof(Index));
         // }
         // POST: Admin/Products/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+    
+    
+    
+    
+    
+        // [HttpPost, ActionName("Delete")]
+        // [ValidateAntiForgeryToken]
+        // public async Task<IActionResult> DeleteConfirmed(int id)
+        // {
+        //     var product = await _context.Products.FindAsync(id);
+        //     if (product != null)
+        //     {
+        //         //----------delete image---------
+        //         string d = Directory.GetCurrentDirectory();
+        //         string fn = Path.Combine(d, "wwwroot", "images", "products");
+
+        //         //-------------delete main image-------------
+        //         string mainImagePath = Path.Combine(fn, product.ImageName);
+        //         if (System.IO.File.Exists(mainImagePath))
+        //         {
+        //             System.IO.File.Delete(mainImagePath);
+        //         }
+
+        //         //--------------delete Gallery image-------------
+        //         var galleries = _context.ProductGaleries.Where(x => x.ProductId == id).ToList();
+        //         if (galleries != null && galleries.Count > 0)
+        //         {
+        //             foreach (var item in galleries)
+        //             {
+        //                 string galleryImagePath = Path.Combine(fn, item.ImageName);
+        //                 if (System.IO.File.Exists(galleryImagePath))
+        //                 {
+        //                     System.IO.File.Delete(galleryImagePath);
+        //                 }
+        //             }
+        //             _context.ProductGaleries.RemoveRange(galleries);
+        //         }
+
+        //         _ = _context.Products.Remove(product);
+        //     }
+
+        //     await _context.SaveChangesAsync();
+        //     return RedirectToAction(nameof(Index));
+        // }
+
+[HttpPost, ActionName("Delete")]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> DeleteConfirmed(int id)
+{
+    var product = await _context.Products.FindAsync(id);
+    if (product != null)
+    {
+        // Base images folder inside wwwroot
+        string wwwRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+        string productsFolder = Path.Combine(wwwRoot, "images", "products");
+
+        // Delete main image if exists
+        if (!string.IsNullOrEmpty(product.ImageName))
         {
-            var product = await _context.Products.FindAsync(id);
-            if (product != null)
+            string mainImagePath = Path.Combine(productsFolder, product.ImageName);
+            if (System.IO.File.Exists(mainImagePath))
             {
-                //----------delete image---------
-                string d = Directory.GetCurrentDirectory();
-                string fn = Path.Combine(d, "wwwroot", "images", "products");
-
-                //-------------delete main image-------------
-                string mainImagePath = Path.Combine(fn, product.ImageName);
-                if (System.IO.File.Exists(mainImagePath))
-                {
-                    System.IO.File.Delete(mainImagePath);
-                }
-
-                //--------------delete Gallery image-------------
-                var galleries = _context.ProductGaleries.Where(x => x.ProductId == id).ToList();
-                if (galleries != null && galleries.Count > 0)
-                {
-                    foreach (var item in galleries)
-                    {
-                        string galleryImagePath = Path.Combine(fn, item.ImageName);
-                        if (System.IO.File.Exists(galleryImagePath))
-                        {
-                            System.IO.File.Delete(galleryImagePath);
-                        }
-                    }
-                    _context.ProductGaleries.RemoveRange(galleries);
-                }
-
-                _context.Products.Remove(product);
+                System.IO.File.Delete(mainImagePath);
             }
-
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
         }
 
+        // Delete gallery images if exist
+        var galleries = _context.ProductGaleries.Where(x => x.ProductId == id).ToList();
+        if (galleries != null && galleries.Count > 0)
+        {
+            foreach (var item in galleries)
+            {
+                if (!string.IsNullOrEmpty(item.ImageName))
+                {
+                    string galleryImagePath = Path.Combine(productsFolder, item.ImageName);
+                    if (System.IO.File.Exists(galleryImagePath))
+                    {
+                        System.IO.File.Delete(galleryImagePath);
+                    }
+                }
+            }
+            _context.ProductGaleries.RemoveRange(galleries);
+        }
+
+        _context.Products.Remove(product);
+    }
+
+    await _context.SaveChangesAsync();
+
+    // Redirect stays inside Admin area
+    return RedirectToAction("Index", "Products", new { area = "Admin" });
+}
 
         private bool ProductExists(int id)
         {

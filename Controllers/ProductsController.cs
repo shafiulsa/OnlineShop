@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -22,31 +23,14 @@ namespace OnlineShop.Controllers
             _context = context;
         }
 
-        // public IActionResult Index()
-        // {
-        //     List<Product> products = _context.Products.OrderByDescending(x => x.Id).ToList();
-        //     return View(products);
-        // }
 
-        // [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        // public IActionResult Error()
-        // {
-        //     return View("Error!");
-        // }
         [HttpGet("")]
         public IActionResult Index()
         {
             List<Product> products = _context.Products.OrderByDescending(x => x.Id).ToList();
             return View(products);
         }
-        // public IActionResult SearchProducts(string SeacrchText)
-        // {
-        //     var products=_context.Products.Where(x=>
-        //                     EF.Functions.Like(x.Title,"%"+SeacrchText+"%") || 
-        //                     EF.Functions.Like(x.Tags,"%" + SeacrchText + "%")).
-        //                     ToList();
-        //     return View("Index",products);
-        // }
+
 
 
         [HttpGet("SearchProducts")]
@@ -76,12 +60,55 @@ namespace OnlineShop.Controllers
             }
 
             // view e 2 type a data jabe akta viewdata ar akta product jata amra view a pathi dicci
-            ViewData["gallery"] = _context.ProductGaleries.Where(x=>x.ProductId==id).ToList();
+            ViewData["gallery"] = _context.ProductGaleries.Where(x => x.ProductId == id).ToList();
             // ------------- akhon ata k nile 3 ta data controller thaka view a  jabe
-            ViewData["NewProducts"]= _context.Products.Where(x=>x.Id!=id).
-                                       Take(6).OrderByDescending(x=>x.Id).ToList();
+            ViewData["NewProducts"] = _context.Products.Where(x => x.Id != id).
+                                       Take(6).OrderByDescending(x => x.Id).ToList();
+            // -------now 4 data will be pass
+            ViewData["comments"] = _context.Comments.Where(x => x.ProductId == id).
+                                      OrderByDescending(x => x.Id).ToList();
             return View(product);
-        }  
+        }
+
+
+ 
+       
+        [HttpPost("AddComment")]
+        public IActionResult AddComment(string name, string email, string commentText, int productId)
+        {
+            // Validate required fields
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(commentText))
+            {
+                TempData["ErrorMessage"] = "All fields are required.";
+                return RedirectToAction("ProductDetails", new { id = productId });
+            }
+
+            // Validate email format (supports modern TLDs)
+            Regex regex = new Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+            if (!regex.IsMatch(email))
+            {
+                TempData["ErrorMessage"] = "Invalid email format.";
+                return RedirectToAction("ProductDetails", new { id = productId });
+            }
+
+            // Save comment
+            var comment = new Comment
+            {
+                Name = name.Trim(),
+                Email = email.Trim(),
+                CommentText = commentText.Trim(),
+                ProductId = productId,
+                CreateDate = DateTime.Now
+            };
+
+            _context.Comments.Add(comment);
+            _context.SaveChanges();
+
+            TempData["SuccessMessage"] = "Your comment has been submitted successfully.";
+
+            return RedirectToAction("ProductDetails", new { id = productId });
+        }
+
 
         [HttpGet("Error")]
         public IActionResult Error()

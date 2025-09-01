@@ -8,12 +8,13 @@
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <title>Uthr – Fashion eCommerce HTML Template </title>
-    <meta name="description" content="Uthr Fashion eCommerce Bootstrap 5 Template is an innovative and modern e-commerce online store website template." />
+    <meta name="description"
+        content="Uthr Fashion eCommerce Bootstrap 5 Template is an innovative and modern e-commerce online store website template." />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="profile" href="https://gmpg.org/xfn/11">
     <link rel="canonical" href="Replace_with_your_PAGE_URL" />
 
- 
+
     <!-- Add site Favicon -->
     <link rel="icon" href="https://hasthemes.com/wp-content/uploads/2019/04/cropped-favicon-32x32.png" sizes="32x32" />
     <link rel="icon" href="https://hasthemes.com/wp-content/uploads/2019/04/cropped-favicon-192x192.png"
@@ -278,31 +279,42 @@
                                             </ul>
                                         </li>
                                         <li><a href="#">buy</a></li> *@
-                                         @{
-                                             var top_menus = _context.Menus.Where(row => row.Type == "Top").ToList();
-                                         }
-                                         @foreach(var menus_row in top_menus){
-                                         <li class="menu-item-has-children active">
-                                             <a href="@menus_row.Link">@menus_row.MenuTitle</a>
-                                         </li>
-                                         }
-                                   </ul>
+                                        @{
+                                            var top_menus = _context.Menus.Where(row => row.Type == "Top").ToList();
+                                        }
+                                        @foreach (var menus_row in top_menus)
+                                        {
+                                            <li class="menu-item-has-children active">
+                                                <a href="@menus_row.Link">@menus_row.MenuTitle</a>
+                                            </li>
+                                        }
+                                    </ul>
                                 </nav>
                             </div>
                             <div class="header_account">
                                 <ul class="d-flex">
                                     <li class="header_search"><a href="#"><i class="icon-magnifier icons"></i></a></li>
-                                    <li class="account_link"><a href="#"><i class="icon-user icons"></i></a>
+                                    <li class="account_link"><a href="#"><i class="icon-user icons @(User.Identity.IsAuthenticated ? "text-danger" : "")"></i></a>
                                         <ul class="dropdown_account_link">
-                                            <li><a href="#">My Account</a></li>
-                                            <li><a href="#">Login</a></li>
-                                            <li><a href="#">Contact</a></li>
+                                            @if (User.Identity.IsAuthenticated)
+                                            {
+                                                <li class="text-danger">Login as : @User.Identity.Name</li>
+                                                <li><a href="#">My Account</a></li>
+                                                <li><a href="#">Order List</a></li>
+                                                <li><a href="Account/Logout">LogOut</a></li>
+                                            }
+                                            else
+                                            {
+                                                <li><a href="/account/Login">LogIn</a></li>
+                                                <li><a href="/account/Register">Register</a></li>
+                                            }
                                         </ul>
                                     </li>
                                     <li><a href="#"><i class="icon-heart icons"></i></a> <span
                                             class="item_count">2</span></li>
                                     <li class="shopping_cart"><a href="#"><i class="icon-basket-loaded icons"></i></a>
-                                        <span class="item_count">2</span></li>
+                                        <span class="item_count">2</span>
+                                    </li>
                                 </ul>
                             </div>
                         </div>
@@ -324,7 +336,7 @@
     </header>
     <!--header area end-->
 
-     @RenderBody()
+    @RenderBody()
     <!--footer area start-->
     <footer class="footer_widgets">
         <div class="container">
@@ -355,14 +367,15 @@
                                 <li><a href="product-details.html">Product</a></li>
                                 <li><a href="#">pages</a></li>
                                 <li><a href="blog.html">Blog</a></li> *@
-                                                                         @{
-                                             var Bottom_menus = _context.Menus.Where(row => row.Type == "Bottom").ToList();
-                                         }
-                                         @foreach(var menus_row in Bottom_menus){
-                                         <li class="menu-item-has-children active">
-                                             <a href="@menus_row.Link">@menus_row.MenuTitle</a>
-                                         </li>
-                                         }
+                                @{
+                                    var Bottom_menus = _context.Menus.Where(row => row.Type == "Bottom").ToList();
+                                }
+                                @foreach (var menus_row in Bottom_menus)
+                                {
+                                    <li class="menu-item-has-children active">
+                                        <a href="@menus_row.Link">@menus_row.MenuTitle</a>
+                                    </li>
+                                }
                             </ul>
                         </div>
                         <div class="footer_social">
@@ -385,7 +398,8 @@
                             </ul>
                         </div>
                         <div class="copyright_right">
-                            <p>©2021 <span>Uthr</span>. made with <i class="ion-heart"></i>  by <a href="https://hasthemes.com" target="_blank">HasThemes</a></p>
+                            <p>©2021 <span>Uthr</span>. made with <i class="ion-heart"></i> by <a
+                                    href="https://hasthemes.com" target="_blank">HasThemes</a></p>
                         </div>
                     </div>
                 </div>
@@ -495,6 +509,45 @@
 
     <!-- Main JS -->
     <script src="/assets/js/main.js"></script>
+
+
+     <!-- Cart Update ajax code -->
+     <script>
+         function updateCart(productId, count) {
+             $.ajax({
+                 url: '/Cart/Update',
+                 type: 'POST',
+                 contentType: 'application/json',
+                 data: JSON.stringify({
+                     productId: productId,
+                     count: count
+                 }),
+                 success: function (result) {
+                     // Update cart UI with new data
+                     $('.item_count').html(result.cartCount);
+                     getMiniCart();
+                 },
+                 error: function () {
+                     console.error('Error product not found');
+                 }
+             });
+         }
+
+       function getMiniCart(){
+        $.ajax({
+            url: '/Cart/GetMiniCart',
+            type: 'GET',
+            success: function (result) {
+                // Update mini cart UI with new data
+                $('.mini_cart').html(result);
+            },
+            error: function () {
+                console.error('Error fetching mini cart');
+            }
+        });
+       }
+
+     </script>
 
 
 
