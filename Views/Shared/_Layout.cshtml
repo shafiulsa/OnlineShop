@@ -131,8 +131,11 @@
             </div>
         </div>
     </div>
+    <div class="mini_cart">
+
+    </div>
     <!--offcanvas menu area end-->
-    <!--mini cart-->
+    @* <!--mini cart-->
     <div class="mini_cart">
         <div class="cart_gallery">
             <div class="cart_close">
@@ -189,7 +192,10 @@
             </div>
         </div>
     </div>
-    <!--mini cart end-->
+    <!--mini cart end--> *@
+
+
+
     <!--header area start-->
     <header class="header_section header_transparent">
         <div class="header_top">
@@ -294,7 +300,8 @@
                             <div class="header_account">
                                 <ul class="d-flex">
                                     <li class="header_search"><a href="#"><i class="icon-magnifier icons"></i></a></li>
-                                    <li class="account_link"><a href="#"><i class="icon-user icons @(User.Identity.IsAuthenticated ? "text-danger" : "")"></i></a>
+                                    <li class="account_link"><a href="#"><i
+                                                class="icon-user icons @(User.Identity.IsAuthenticated ? "text-danger" : "")"></i></a>
                                         <ul class="dropdown_account_link">
                                             @if (User.Identity.IsAuthenticated)
                                             {
@@ -310,10 +317,10 @@
                                             }
                                         </ul>
                                     </li>
-                                    <li><a href="#"><i class="icon-heart icons"></i></a> <span
-                                            class="item_count">2</span></li>
-                                    <li class="shopping_cart"><a href="#"><i class="icon-basket-loaded icons"></i></a>
-                                        <span class="item_count">2</span>
+
+                                    <li class="shopping_cart" onclick="getMiniCart()"><a href="#"><i
+                                                class="icon-basket-loaded icons"></i></a>
+                                        <span class="item_count">0</span>
                                     </li>
                                 </ul>
                             </div>
@@ -463,7 +470,7 @@
                                         <div class="modal_add_to_cart">
                                             <form action="#">
                                                 <input min="1" max="100" step="2" value="1" type="number">
-                                                <button type="submit">add to cart</button>
+                                                <button type="submit once">add to cart</button>
                                             </form>
                                         </div>
                                     </div>
@@ -511,43 +518,143 @@
     <script src="/assets/js/main.js"></script>
 
 
-     <!-- Cart Update ajax code -->
-     <script>
-         function updateCart(productId, count) {
-             $.ajax({
-                 url: '/Cart/Update',
-                 type: 'POST',
-                 contentType: 'application/json',
-                 data: JSON.stringify({
-                     productId: productId,
-                     count: count
-                 }),
-                 success: function (result) {
-                     // Update cart UI with new data
-                     $('.item_count').html(result.cartCount);
-                     getMiniCart();
-                 },
-                 error: function () {
-                     console.error('Error product not found');
-                 }
-             });
-         }
+    <!-- Cart Update ajax code -->
+    @* <script>
 
-       function getMiniCart(){
+        $(document).ready(function () {
+            // Load mini cart on page load
+            getMiniCart();
+
+            // Toggle mini cart when shopping cart icon is clicked
+            $('.shopping_cart').on('click', function (e) {
+                e.preventDefault();
+                $('.mini_cart').slideToggle();
+            });
+
+            // Close mini cart when close icon is clicked
+            $(document).on('click', '.mini_cart_close a', function (e) {
+                e.preventDefault();
+                $('.mini_cart').slideUp();
+            });
+        });
+
+
+        function updateCart(productId, count) {
+            $.ajax({
+                url: '/Cart/UpdateCart',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    productId: productId,
+                    count: count
+                }),
+                success: function (result) {
+                    $('.shopping_cart .item_count').html(result); // update cart count only
+                    if(count === 0){
+                        $("#",productId).remove(); // remove item row if count is 0
+                    }
+                    getMiniCart(); // refresh mini cart
+                },
+                error: function () {
+                    console.error('Error updating cart');
+                }
+            });
+        }
+
+
+        function getMiniCart() {
+            $.ajax({
+                url: '/Cart/SmallCart',
+                type: 'GET',
+                success: function (result) {
+                    $('.mini_cart').html(result); // replace mini cart HTML
+                },
+                error: function () {
+                    console.error('Error fetching mini cart');
+                }
+            });
+        }
+        $(document).ready(function () {
+            getMiniCart(); // Load mini cart on page load
+        });
+
+
+
+    </script> *@
+
+    <script>
+    $(document).ready(function () {
+        // Load mini cart on page load
+        getMiniCart();
+
+        // Toggle mini cart when shopping cart icon is clicked
+        $('.shopping_cart').on('click', function (e) {
+            e.preventDefault();
+            $('.mini_cart').slideToggle();
+        });
+
+        // Close mini cart when close icon is clicked
+        $(document).on('click', '.mini_cart_close a', function (e) {
+            e.preventDefault();
+            $('.mini_cart').slideUp();
+        });
+    });
+
+    function updateCart(productId, count) {
         $.ajax({
-            url: '/Cart/GetMiniCart',
+            url: '/Cart/UpdateCart',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                productID: productId, // match backend property name
+                count: parseInt(count)
+            }),
+            success: function (result) {
+                $('.shopping_cart .item_count').html(result); // update cart icon count
+
+                if (parseInt(count) === 0) {
+                    $('tr[itemid="' + productId + '"]').remove(); // remove item row
+                } else {
+                    // Update row subtotal without reload
+                    var price = parseFloat($('tr[itemid="' + productId + '"] .cart_product_price span:first').text().replace('$', ''));
+                    var rowTotal = price * parseInt(count);
+                    $('tr[itemid="' + productId + '"] td:nth-child(5) span').text('$' + rowTotal.toFixed(2));
+                }
+
+                updateTotals(); // recalculate subtotal & grand total
+                getMiniCart(); // refresh mini cart
+            },
+            error: function () {
+                console.error('Error updating cart');
+            }
+        });
+    }
+
+    function updateTotals() {
+        var subtotal = 0;
+        $('tbody tr').each(function () {
+            var rowTotal = $(this).find('td:nth-child(5) span').text().replace('$', '');
+            subtotal += parseFloat(rowTotal) || 0;
+        });
+
+        $('.cart_subtotal span').text('$' + subtotal.toFixed(2));
+        $('.cart_grandtotal span').text('$' + subtotal.toFixed(2)); // assuming grand total = subtotal
+    }
+
+    function getMiniCart() {
+        $.ajax({
+            url: '/Cart/SmallCart',
             type: 'GET',
             success: function (result) {
-                // Update mini cart UI with new data
-                $('.mini_cart').html(result);
+                $('.mini_cart').html(result); // replace mini cart HTML
             },
             error: function () {
                 console.error('Error fetching mini cart');
             }
         });
-       }
+    }
+</script>
 
-     </script>
 
 
 
